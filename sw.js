@@ -1,7 +1,7 @@
 // Keeps the app working with no internet (e.g. in a garage). Bump VERSION when files change.
-const VERSION = 'rallycam-v4';
+const VERSION = 'rallycam-v5';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/store.js', 'js/match.js', 'js/tracker.js',
-  'js/voice.js', 'js/stats.js', 'js/draw.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'js/voice.js', 'js/remote.js', 'js/stats.js', 'js/draw.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

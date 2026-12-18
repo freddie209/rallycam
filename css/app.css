@@ -236,3 +236,13 @@ b{font-weight:600}
   #cam.board-on .stage{width:104px}
   .bmeta{min-height:60px}
 }
+
+/* match titles + dated history */
+label.full{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.search{width:100%;margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:var(--bg2);color:#fff;font:inherit;font-size:16px}
+.day{font:700 15px var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 8px}
+.day:first-child{margin-top:0}
+.card .ttl{display:block;font:700 18px var(--disp);color:#fff;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rvTitle{display:flex;align-items:center;gap:10px;font:700 24px var(--disp);margin-bottom:6px}
+.rvTitle .btn{min-height:34px;padding:4px 12px;font-size:15px}
+.rvTitle .none{color:var(--mute);font-weight:600}

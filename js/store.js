@@ -79,7 +79,7 @@ export const defaults = {
   record: true, sound: true, voice: true, voiceRate: 1, voiceURI: '',
   tracking: true, autoPoints: 'suggest', ballColor: 'auto',
   units: 'kmh', quality: '720', showTrail: true, showSpeed: true,
-  voiceMode: 'full', autoDelay: 3, endsPrompt: true, sens: 'normal', guideSeen: false,
+  voiceMode: 'full', autoDelay: 3, remote: false, endsPrompt: true, sens: 'normal', guideSeen: false,
 };
 
 export function loadSettings() {

@@ -62,7 +62,8 @@
     <h2 id="hlHead" hidden>Highlights</h2>
     <div id="hl" class="cards"></div>
     <h2>Your matches</h2>
-    <div id="recent" class="cards"></div>
+    <input id="mSearch" class="search" type="search" placeholder="Search by name or match name" hidden>
+    <div id="recent"></div>
     <h2 id="h2hHead" hidden>Head to head</h2>
     <div id="h2h" class="h2h"></div>
     <div class="foot">
@@ -76,6 +77,7 @@
 <section id="setup" class="view" hidden>
   <div class="bar"><button class="back btn ghost" data-go="home">Back</button><h1>New match</h1></div>
   <form id="setupForm" class="wrap form">
+    <label class="full">Match name <span class="muted">(optional)</span><input id="mTitle" autocomplete="off" maxlength="40" placeholder="e.g. Club night final"></label>
     <div class="names">
       <label>Player 1<input id="n1" autocomplete="off" maxlength="20"></label>
       <button type="button" id="swapNames" class="btn ghost" aria-label="Swap names">Swap</button>
@@ -105,6 +107,7 @@
       <label class="tg"><input type="checkbox" id="optRec"><span><b>Record video</b><small>Save the match so you can watch it back or put it in Photos</small></span></label>
       <label class="tg"><input type="checkbox" id="optSnd"><span><b>Record sound</b><small>Uses the microphone</small></span></label>
       <label class="tg"><input type="checkbox" id="optVoice"><span><b>Read the score out loud</b><small>After every point, like an umpire</small></span></label>
+      <label class="tg"><input type="checkbox" id="optRemote"><span><b>Score from Apple Watch or AirPods</b><small>Uses the music buttons: back gives the left player a point, forward the right player, play/pause undoes. Stops any music playing on the phone</small></span></label>
       <label class="tg"><input type="checkbox" id="optTrack"><span><b>Track the ball</b><small>Speeds, rallies and landing spots. You mark the table corners first</small></span></label>
     </div>
     <fieldset class="seg" id="autoSeg"><legend>Count points from the camera</legend>
@@ -127,6 +130,7 @@
       <small>From Photos or Files. Normal speed (not slow-mo), phone kept still.</small>
       <input type="file" id="clipFile" accept="video/*">
     </label>
+    <label class="full">Name <span class="muted">(optional)</span><input id="cTitle" autocomplete="off" maxlength="40" placeholder="e.g. Practice with Sam"></label>
     <div class="names">
       <label>Player on the left<input id="c1" autocomplete="off" maxlength="20"></label>
       <label>Player on the right<input id="c2" autocomplete="off" maxlength="20"></label>
@@ -294,6 +298,12 @@
       <p class="muted small">If it keeps missing the ball, try More. If it follows things that aren't the ball, try Less.</p>
       <label class="tg"><input type="checkbox" id="sTrail"><span><b>Draw the ball trail</b><small>On the camera and on replays</small></span></label>
       <label class="tg"><input type="checkbox" id="sSpeedTag"><span><b>Show each shot's speed</b><small>A tag in the corner as each shot finishes</small></span></label>
+    </div>
+
+    <div class="group">
+      <h2>Apple Watch</h2>
+      <label class="tg"><input type="checkbox" id="sRemote"><span><b>Score from Apple Watch or AirPods</b><small>Uses the music buttons: back gives the left player a point, forward the right player, play/pause undoes. Stops any music playing on the phone</small></span></label>
+      <p class="muted small">During a match the score shows on your watch in the Now Playing screen, which opens by itself (if not, open the Now Playing app). The same buttons work from AirPods or a Bluetooth remote.</p>
     </div>
 
     <div class="group">

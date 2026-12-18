@@ -2,6 +2,7 @@ import { store, loadSettings, saveSettings, lastCorners, rememberCorners } from 
 import { newMatch, matchState, announcement, playerAtEnd, endAAt } from './match.js';
 import { BallTracker, orderCorners, TABLE_L } from './tracker.js';
 import { voice } from './voice.js';
+import { remote } from './remote.js';
 import { sessionStats, headToHead, speedText, speedNum, unitLabel, clock } from './stats.js';
 import { fit, drawTable, drawTrail, drawBounces, drawReplay, inverseOf, landingSVG, C } from './draw.js';
 
@@ -100,10 +101,10 @@ function scoreline(s) {
 
 function cardHTML(s) {
   const { v, st } = scoreline(s);
-  const d = new Date(s.created).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const d = new Date(s.created).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const w = st.winner;
   const meta = [d, s.type === 'clip' ? 'Video analysis' : 'Match', s.duration ? clock(s.duration) : '', s.hasVideo ? 'video' : 'no video'].filter(Boolean).join(' · ');
-  return `<button class="card" data-open="${esc(s.id)}">
+  return `<button class="card" data-open="${esc(s.id)}">${s.title ? `<span class="ttl">${esc(s.title)}</span>` : ''}
     <div class="sc"><span class="${w === 0 ? 'win' : ''}">${esc(s.names[0])}</span><span>${v[0]}–${v[1]}</span><span class="${w === 1 ? 'win' : ''}">${esc(s.names[1])}</span></div>
     <div class="meta">${esc(meta)}</div></button>`;
 }
@@ -111,15 +112,16 @@ function cardHTML(s) {
 async function renderHome() {
   let list = [];
   try { list = await store.listSessions(); } catch (e) { console.warn(e); }
-  $('#recent').innerHTML = list.length ? list.map(cardHTML).join('')
-    : `<div class="empty">No matches yet. Start one, or analyse a video you've already filmed.</div>`;
+  homeList = list;
+  $('#mSearch').hidden = list.length < 4;
+  drawMatchList();
   const favs = [];
   for (const s of list) s.points.forEach((p, i) => { if (p.fav) favs.push({ s, i }); });
   $('#hlHead').hidden = !favs.length;
   $('#hl').innerHTML = favs.slice(0, 30).map(({ s, i }) => {
     const p = s.points[i];
     const d = new Date(s.created).toLocaleDateString([], { day: 'numeric', month: 'short' });
-    const bits = [d, `${s.names[0]} v ${s.names[1]}`, p.n ? `${p.n} shots` : '', p.top ? speedText(p.top, S.units) : ''].filter(Boolean).join(' · ');
+    const bits = [d, s.title || `${s.names[0]} v ${s.names[1]}`, p.n ? `${p.n} shots` : '', p.top ? speedText(p.top, S.units) : ''].filter(Boolean).join(' · ');
     return `<button class="card hlcard" data-hl="${esc(s.id)}" data-i="${i}"><span class="st">${STAR}</span><span><b>${esc(pointTitle(s, i))}</b><span class="meta">${esc(bits)}</span></span></button>`;
   }).join('');
   $('#guide').hidden = !!S.guideSeen;
@@ -134,12 +136,39 @@ $('#hl').addEventListener('click', (e) => {
   const c = e.target.closest('[data-hl]');
   if (c) openReview(c.dataset.hl, { tab: 'high', play: +c.dataset.i });
 });
+let homeList = [];
+function dayLabel(t) {
+  const d = new Date(t), today = new Date();
+  const days = Math.round((new Date(today.toDateString()) - new Date(d.toDateString())) / 864e5);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) });
+}
+// Matches grouped under a heading for each day, newest first, filtered by the search box.
+function drawMatchList() {
+  const q = $('#mSearch').value.trim().toLowerCase();
+  const list = q ? homeList.filter(s => [s.title || '', ...s.names, dayLabel(s.created)].join(' ').toLowerCase().includes(q)) : homeList;
+  if (!homeList.length) {
+    $('#recent').innerHTML = `<div class="empty">No matches yet. Start one, or analyse a video you've already filmed.</div>`;
+    return;
+  }
+  if (!list.length) { $('#recent').innerHTML = `<div class="empty">Nothing found for "${esc(q)}".</div>`; return; }
+  const groups = [];
+  for (const s of list) {
+    const k = dayLabel(s.created);
+    if (groups.at(-1)?.k !== k) groups.push({ k, items: [] });
+    groups.at(-1).items.push(s);
+  }
+  $('#recent').innerHTML = groups.map(g => `<h3 class="day">${esc(g.k)}</h3><div class="cards">${g.items.map(cardHTML).join('')}</div>`).join('');
+}
+$('#mSearch').addEventListener('input', drawMatchList);
 $('#recent').addEventListener('click', (e) => {
   const c = e.target.closest('[data-open]');
   if (c) openReview(c.dataset.open);
 });
 $('#goMatch').onclick = openSetup;
 $('#goClip').onclick = () => {
+  $('#cTitle').value = '';
   $('#c1').value = S.clipNames?.[0] || 'Left player';
   $('#c2').value = S.clipNames?.[1] || 'Right player';
   setRadio('rate', S.clipRate || '0.5');
@@ -159,6 +188,8 @@ function openSetup() {
   $('#optSnd').checked = S.sound;
   $('#optVoice').checked = S.voice;
   $('#optTrack').checked = S.tracking;
+  $('#optRemote').checked = S.remote;
+  $('#mTitle').value = '';
   syncSetup();
   show('setup');
 }
@@ -238,6 +269,7 @@ function pickMime() {
 }
 
 function quitCam() {
+  remote.stop();
   if (live) {
     live.stopped = true;
     try { if (live.rec && live.rec.state !== 'inactive') live.rec.stop(); } catch { }
@@ -392,13 +424,17 @@ async function startMatch() {
   S.sound = $('#optSnd').checked;
   S.voice = $('#optVoice').checked;
   S.tracking = $('#optTrack').checked;
+  S.remote = $('#optRemote').checked;
   saveSettings(S); syncVoice();
   voice.unlock();
+  if (S.remote) remote.prime();
 
   const f = radio('first');
   const first = f === 'toss' ? (Math.random() < 0.5 ? 0 : 1) : +f;
   const m = newMatch({ names: S.names.slice(), pointsToWin: S.pointsToWin, bestOf: S.bestOf, firstServer: first });
   m.opts = { record: S.record, tracking: S.tracking, auto: S.tracking ? S.autoPoints : 'off' };
+  const title = $('#mTitle').value.trim();
+  if (title) m.title = title;
   m.track = { path: [], shots: [], rallies: [] };
 
   show('cam'); camUI(null); camMsg('Starting the camera…');
@@ -459,6 +495,7 @@ async function beginMatch(corners, endA) {
   wakeLock();
   camUI('live');
   setView('board');
+  if (S.remote) remote.start({ prev: () => addPoint(live.left), next: () => addPoint(1 - live.left), toggle: undo });
   renderLive();
   voice.say((L.toss ? `${m.names[m.firstServer]} won the toss. ` : '') + say(m));
   L.timer = setInterval(recChip, 1000);
@@ -569,6 +606,12 @@ function renderLive() {
   });
   const deuce = !st.over && st.cur[0] === st.cur[1] && st.cur[0] >= m.rules.pointsToWin - 1;
   $('#bInfo').textContent = st.over ? 'Match over' : deuce ? 'Deuce' : m.rules.bestOf > 1 ? `Game ${st.games.length + 1} · best of ${m.rules.bestOf}` : `Game to ${m.rules.pointsToWin}`;
+  // What the watch shows: the score as the "song", and which button scores for whom.
+  const nm = (p) => m.names[p] + (st.server === p && !st.over ? ' •' : '');
+  remote.show(
+    st.over ? `${m.names[st.winner]} wins` : `${nm(left)} ${st.cur[left]}–${st.cur[1 - left]} ${nm(1 - left)}`,
+    `⏮ ${m.names[left]}   ⏭ ${m.names[1 - left]}   ⏯ undo`,
+    m.rules.bestOf > 1 ? `Games ${st.gamesWon[left]}–${st.gamesWon[1 - left]} · Rallycam` : 'Rallycam');
   recChip();
 }
 
@@ -698,6 +741,7 @@ async function finishLive() {
   const m = L.m;
   m.duration = r2(now());
   L.stopped = true;
+  remote.stop();
   try { L.tracker?.finish(); } catch (e) { console.warn(e); }
   if (L.tracker) m.track.path = L.tracker.path;
   camUI(null); camMsg('Saving the match…');
@@ -869,7 +913,7 @@ async function startClip(file) {
     return;
   }
   camMsg('');
-  live = { mode: 'clip', file, url, names: S.clipNames.slice(), countPts: $('#clipPts').checked, rate: +S.clipRate, liveShots: [] };
+  live = { mode: 'clip', file, url, title: $('#cTitle').value.trim(), names: S.clipNames.slice(), countPts: $('#clipPts').checked, rate: +S.clipRate, liveShots: [] };
   startMarking({ names: live.names, endA: 0, allowSwap: true, onDone: runAnalysis, onCancel: quitCam });
 }
 
@@ -960,6 +1004,7 @@ async function finishAnalysis() {
         corners: L.corners, vw: L.vw, vh: L.vh, duration: r2(V.duration || 0), track, points: [],
         ended: true, hasVideo: true, mime: L.file.type || 'video/mp4',
       };
+      if (L.title) s.title = L.title;
       s.countPts = L.countPts;
       if (L.countPts) s.points = pointsFromRallies(s);
       await store.saveVideo(s.id, L.file);
@@ -1034,11 +1079,23 @@ function renderReview() {
   const w = st.winner;
   const games = s.type === 'match' && s.rules.bestOf > 1
     ? `<div class="games">${st.games.map(g => `<span>${g.s[0]}–${g.s[1]}</span>`).join('')}${!st.over && (st.cur[0] || st.cur[1]) ? `<span>${st.cur[0]}–${st.cur[1]} unfinished</span>` : ''}</div>` : '';
-  $('#rvScore').innerHTML = `<span style="color:${w === 0 ? C.ball : '#fff'}">${esc(n[0])}</span> ${v[0]}–${v[1]} <span style="color:${w === 1 ? C.ball : '#fff'}">${esc(n[1])}</span>${games}<small>${esc(d)}${s.duration ? ' · ' + clock(s.duration) : ''}${s.type === 'clip' ? ' · points worked out by the camera' : ''}</small>`;
+  $('#rvScore').innerHTML = `<div class="rvTitle">${s.title ? esc(s.title) : '<span class="none">No name</span>'}<button class="btn" id="rvRename">${s.title ? 'Rename' : 'Add a name'}</button></div><span style="color:${w === 0 ? C.ball : '#fff'}">${esc(n[0])}</span> ${v[0]}–${v[1]} <span style="color:${w === 1 ? C.ball : '#fff'}">${esc(n[1])}</span>${games}<small>${esc(d)}${s.duration ? ' · ' + clock(s.duration) : ''}${s.type === 'clip' ? ' · points worked out by the camera' : ''}</small>`;
   const tab = rev.tab;
   const pane = { stats: statsPane, points: pointsPane, high: highPane, land: landPane, speed: speedPane }[tab];
   $('#rvPane').innerHTML = pane();
 }
+
+$('#rvScore').addEventListener('click', async (e) => {
+  if (!e.target.closest('#rvRename')) return;
+  const s = rev.s;
+  const v = await ask(s.title ? 'Rename match' : 'Name this match',
+    `<input id="renameIn" class="search" maxlength="40" placeholder="e.g. Club night final" value="${esc(s.title || '')}">`,
+    [{ label: 'Cancel', value: null }, { label: 'Save', value: 'save', cls: 'primary', fn: () => { rev.newTitle = $('#renameIn').value.trim(); } }]);
+  if (v !== 'save') return;
+  if (rev.newTitle) s.title = rev.newTitle; else delete s.title;
+  await store.saveSession(s);
+  renderReview();
+});
 
 $('#rvTabs').onclick = (e) => {
   const b = e.target.closest('button[data-tab]');
@@ -1203,7 +1260,8 @@ function seekPlay(t) {
 function fileName(s, extra, type) {
   const d = new Date(s.created);
   const ext = (type || '').includes('webm') ? 'webm' : (type || '').includes('quicktime') ? 'mov' : 'mp4';
-  return `rallycam-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${extra}.${ext}`;
+  const t = s.title ? '-' + s.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) : '';
+  return `rallycam${t}-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${extra}.${ext}`;
 }
 
 // Opens the iPhone share sheet, where "Save Video" puts it in Photos.
@@ -1320,6 +1378,7 @@ async function openSettings() {
   fillVoices();
   $('#sRate').value = S.voiceRate;
   $('#sVoiceOn').checked = S.voice;
+  $('#sRemote').checked = S.remote;
   $('#sEnds').checked = S.endsPrompt;
   $('#sTrail').checked = S.showTrail;
   $('#sSpeedTag').checked = S.showSpeed;
@@ -1336,6 +1395,7 @@ $('#settings').addEventListener('change', () => {
   S.units = radio('un') || 'kmh';
   S.quality = radio('q') || '720';
   S.voice = $('#sVoiceOn').checked;
+  S.remote = $('#sRemote').checked;
   S.voiceMode = radio('vm') || 'full';
   S.autoPoints = radio('sap') || 'suggest';
   S.autoDelay = +radio('ad') || 3;
@@ -1387,4 +1447,4 @@ await recover();
 renderHome();
 
 // For debugging from the browser console.
-window.rallycam = { get live() { return live; }, get rev() { return rev; } };
+window.rallycam = { get live() { return live; }, get rev() { return rev; }, remote };
