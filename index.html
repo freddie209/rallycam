@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rallycam</title>
+<meta name="description" content="Table tennis scoreboard, match recorder and ball tracker that runs on your phone.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rallycam">
+<meta name="theme-color" content="#07285a">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- HOME -->
+<section id="home" class="view">
+  <header class="hero">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" class="logo" aria-hidden="true"><circle cx="15" cy="17" r="12" fill="#ff4d6d"/><rect x="12" y="26" width="6" height="12" rx="3" fill="#ffd2a8"/><circle cx="31" cy="9" r="5" fill="#ff7a1f"/></svg>
+      <span>Rallycam</span>
+    </div>
+    <svg class="hero-art" viewBox="0 0 640 300" aria-hidden="true">
+      <polygon points="70,230 570,230 500,120 140,120" fill="#1559b0" stroke="#fff" stroke-width="4"/>
+      <line x1="320" y1="120" x2="320" y2="230" stroke="#fff" stroke-width="1.5" opacity=".6"/>
+      <line x1="105" y1="175" x2="535" y2="175" stroke="#fff" stroke-width="1.5" opacity=".6"/>
+      <rect x="316" y="92" width="8" height="140" fill="#e8eef8" opacity=".9"/>
+      <rect x="86" y="230" width="10" height="60" fill="#0a1f3f"/><rect x="544" y="230" width="10" height="60" fill="#0a1f3f"/>
+      <path d="M118 96 C 220 10, 330 20, 430 160 C 450 130, 480 90, 548 70" fill="none" stroke="#ff7a1f" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
+      <ellipse cx="430" cy="163" rx="22" ry="8" fill="none" stroke="#fff" stroke-width="3"/>
+      <circle cx="548" cy="70" r="11" fill="#ff7a1f" stroke="#fff" stroke-width="3"/>
+      <g transform="translate(360 30)"><rect width="118" height="40" rx="9" fill="#ff7a1f"/><text x="59" y="28" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="25" fill="#1a0a00">54 km/h</text></g>
+      <g transform="translate(24 20)"><rect width="150" height="62" rx="9" fill="rgba(6,22,48,.85)"/>
+        <circle cx="14" cy="19" r="4" fill="#ff7a1f"/><text x="26" y="25" font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="17" fill="#fff">You</text><text x="130" y="25" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="19" fill="#fff">9</text>
+        <text x="26" y="50" font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="17" fill="#fff">Them</text><text x="130" y="50" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="19" fill="#fff">7</text></g>
+    </svg>
+    <h1>Score it, film it, see how fast you hit.</h1>
+    <div class="cta">
+      <button id="goMatch" class="btn big primary">New match</button>
+      <button id="goClip" class="btn big">Analyse a video</button>
+    </div>
+  </header>
+  <div class="wrap">
+    <div id="recoverNote" class="note" hidden></div>
+    <div id="guide" class="guide" hidden>
+      <h2>How it works</h2>
+      <ol>
+        <li><b>Prop your phone up sideways</b>, still and high, from the side so the whole table fits.</li>
+        <li><b>Drag 4 dots onto the table corners</b> so it knows where the table is and who's at each end.</li>
+        <li><b>Play.</b> Tap +1, or let the camera count points for you to confirm. It reads the score out.</li>
+        <li><b>Afterwards</b> see speeds, rallies and landing spots, star your best rallies, and save video to Photos.</li>
+      </ol>
+      <button id="guideOk" class="btn primary">Got it</button>
+    </div>
+    <h2 id="hlHead" hidden>Highlights</h2>
+    <div id="hl" class="cards"></div>
+    <h2>Your matches</h2>
+    <div id="recent" class="cards"></div>
+    <h2 id="h2hHead" hidden>Head to head</h2>
+    <div id="h2h" class="h2h"></div>
+    <div class="foot">
+      <button id="goSettings" class="btn">Settings</button>
+      <span id="usage" class="muted"></span>
+    </div>
+  </div>
+</section>
+
+<!-- NEW MATCH -->
+<section id="setup" class="view" hidden>
+  <div class="bar"><button class="back btn ghost" data-go="home">Back</button><h1>New match</h1></div>
+  <form id="setupForm" class="wrap form">
+    <div class="names">
+      <label>Player 1<input id="n1" autocomplete="off" maxlength="20"></label>
+      <button type="button" id="swapNames" class="btn ghost" aria-label="Swap names">Swap</button>
+      <label>Player 2<input id="n2" autocomplete="off" maxlength="20"></label>
+    </div>
+    <fieldset class="seg"><legend>Who's on the left as the camera sees it?</legend>
+      <label><input type="radio" name="leftp" value="0" id="lp0" checked><span id="lp0l">Player 1</span></label>
+      <label><input type="radio" name="leftp" value="1" id="lp1"><span id="lp1l">Player 2</span></label>
+    </fieldset>
+    <p class="muted small" style="margin-top:-8px">This is how it knows who each point and shot belongs to. Tap Switch ends during the match when you swap sides.</p>
+    <fieldset class="seg"><legend>Game to</legend>
+      <label><input type="radio" name="ptw" value="11" id="ptw11"><span>11</span></label>
+      <label><input type="radio" name="ptw" value="21" id="ptw21"><span>21</span></label>
+    </fieldset>
+    <fieldset class="seg"><legend>Best of</legend>
+      <label><input type="radio" name="bo" value="1" id="bo1"><span>1 game</span></label>
+      <label><input type="radio" name="bo" value="3" id="bo3"><span>3</span></label>
+      <label><input type="radio" name="bo" value="5" id="bo5"><span>5</span></label>
+      <label><input type="radio" name="bo" value="7" id="bo7"><span>7</span></label>
+    </fieldset>
+    <fieldset class="seg"><legend>First serve</legend>
+      <label><input type="radio" name="first" value="0" id="f0" checked><span id="f0l">Player 1</span></label>
+      <label><input type="radio" name="first" value="1" id="f1"><span id="f1l">Player 2</span></label>
+      <label><input type="radio" name="first" value="toss" id="ftoss"><span>Toss a coin</span></label>
+    </fieldset>
+    <div class="toggles">
+      <label class="tg"><input type="checkbox" id="optRec"><span><b>Record video</b><small>Save the match so you can watch it back or put it in Photos</small></span></label>
+      <label class="tg"><input type="checkbox" id="optSnd"><span><b>Record sound</b><small>Uses the microphone</small></span></label>
+      <label class="tg"><input type="checkbox" id="optVoice"><span><b>Read the score out loud</b><small>After every point, like an umpire</small></span></label>
+      <label class="tg"><input type="checkbox" id="optTrack"><span><b>Track the ball</b><small>Speeds, rallies and landing spots. You mark the table corners first</small></span></label>
+    </div>
+    <fieldset class="seg" id="autoSeg"><legend>Count points from the camera</legend>
+      <label><input type="radio" name="auto" value="off" id="aOff"><span>Off</span></label>
+      <label><input type="radio" name="auto" value="suggest" id="aSug"><span>Ask me</span></label>
+      <label><input type="radio" name="auto" value="auto" id="aAuto"><span>Automatic</span></label>
+    </fieldset>
+    <p class="muted small">"Ask me" shows who it thinks won each rally and waits for a tap. "Automatic" adds the point after a few seconds unless you tap the other player or "Not a point". You can always undo or swap a point.</p>
+    <p class="tip">Prop the phone sideways, still and up high, from the side of the table so the whole table fits.</p>
+    <button class="btn big primary" id="startMatch" type="submit">Start camera</button>
+  </form>
+</section>
+
+<!-- ANALYSE A CLIP -->
+<section id="clip" class="view" hidden>
+  <div class="bar"><button class="back btn ghost" data-go="home">Back</button><h1>Analyse a video</h1></div>
+  <div class="wrap form">
+    <label class="drop" for="clipFile">
+      <b>Choose a video</b>
+      <small>From Photos or Files. Normal speed (not slow-mo), phone kept still.</small>
+      <input type="file" id="clipFile" accept="video/*">
+    </label>
+    <div class="names">
+      <label>Player on the left<input id="c1" autocomplete="off" maxlength="20"></label>
+      <label>Player on the right<input id="c2" autocomplete="off" maxlength="20"></label>
+    </div>
+    <div class="toggles">
+      <label class="tg"><input type="checkbox" id="clipPts" checked><span><b>Count points</b><small>Guess who won each rally. You can fix any afterwards</small></span></label>
+    </div>
+    <fieldset class="seg"><legend>Accuracy</legend>
+      <label><input type="radio" name="rate" value="0.5" id="r05" checked><span>Careful</span></label>
+      <label><input type="radio" name="rate" value="1" id="r1"><span>Quick</span></label>
+    </fieldset>
+    <p class="muted small">Careful plays the video at half speed so the tracker sees every frame. A 2 minute clip takes about 4 minutes.</p>
+    <div class="howto">
+      <h2>Film it like this</h2>
+      <ol>
+        <li><b>Keep the phone still.</b> Lean it on something or use a tripod.</li>
+        <li><b>Get up high</b>, head height or above, from the side or a corner.</li>
+        <li><b>Fit the whole table</b> in the picture with room at both ends.</li>
+        <li><b>Normal speed</b>, good light. 60 fps is best (Settings › Camera › Record Video).</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- CAMERA / TRACKING STAGE -->
+<section id="cam" class="view full" hidden>
+  <div class="stage" id="stage">
+    <video id="camv" playsinline muted autoplay></video>
+    <canvas id="camc"></canvas>
+  </div>
+
+  <div id="markUI" class="markui" hidden>
+    <p id="markMsg">Drag the four dots onto the corners of the table top. Blue dots go at <b id="markA"></b>'s end.</p>
+    <div class="row">
+      <button id="mkSwap" class="btn">Swap players</button>
+      <button id="mkReset" class="btn">Reset</button>
+      <button id="mkSkip" class="btn">Skip tracking</button>
+      <button id="mkCancel" class="btn">Cancel</button>
+      <button id="mkDone" class="btn primary">Done</button>
+    </div>
+  </div>
+
+  <div id="liveUI" class="liveui" hidden>
+    <div id="board" class="board">
+      <div class="bmeta"><span id="bRec" class="chip"></span><span id="bInfo" class="chip"></span></div>
+      <button id="bL" class="half"><span class="bname"></span><span class="bpts"></span><span class="bsub"></span></button>
+      <button id="bR" class="half"><span class="bname"></span><span class="bpts"></span><span class="bsub"></span></button>
+    </div>
+    <div class="topbar">
+      <span id="recChip" class="chip"></span>
+      <div class="sb" id="sb">
+        <div class="sbp" id="sbL"><i class="srv"></i><b class="nm"></b><span class="gm"></span><span class="pt"></span></div>
+        <div class="sbp" id="sbR"><span class="pt"></span><span class="gm"></span><b class="nm"></b><i class="srv"></i></div>
+      </div>
+      <span id="speedChip" class="chip speed" hidden></span>
+    </div>
+    <button id="plusL" class="plus left">+1</button>
+    <button id="plusR" class="plus right">+1</button>
+    <div class="tools">
+      <button id="tUndo" class="btn">Undo</button>
+      <button id="tFav" class="btn" aria-label="Add the last rally to highlights">Star last rally</button>
+      <button id="tPause" class="btn">Pause</button>
+      <button id="tView" class="btn">Camera</button>
+      <button id="tMore" class="btn">More</button>
+    </div>
+  </div>
+
+  <div id="runUI" class="runui" hidden>
+    <div class="prog"><i id="runBar"></i></div>
+    <p id="runMsg">Tracking…</p>
+    <button id="runStop" class="btn">Stop here</button>
+  </div>
+
+  <div id="camMsg" class="cammsg" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+</section>
+
+<!-- REVIEW -->
+<section id="review" class="view" hidden>
+  <div class="bar"><button class="back btn ghost" data-go="home">Back</button><h1 id="rvTitle">Match</h1></div>
+  <div class="rvtop">
+    <div class="stage rvstage" id="rvStage">
+      <video id="rvv" playsinline controls preload="metadata"></video>
+      <canvas id="rvc"></canvas>
+      <div id="rvNoVideo" class="novideo" hidden>No video was recorded for this match.</div>
+    </div>
+    <div class="rvside">
+      <div id="rvScore" class="final"></div>
+      <div class="row wrapbtns">
+        <label class="mini"><input type="checkbox" id="ovScore" checked> Scoreboard</label>
+        <label class="mini"><input type="checkbox" id="ovTrail" checked> Ball trail</label>
+      </div>
+      <div class="row wrapbtns">
+        <button id="rvSave" class="btn primary">Save to Photos</button>
+        <button id="rvBurn" class="btn">Save with scoreboard</button>
+        <button id="rvAnalyse" class="btn">Track the ball again</button>
+        <button id="rvDelete" class="btn danger">Delete</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <nav class="tabs" id="rvTabs">
+      <button data-tab="stats" class="on">Stats</button>
+      <button data-tab="points">Points</button>
+      <button data-tab="high">Highlights</button>
+      <button data-tab="land">Landing spots</button>
+      <button data-tab="speed">Speed</button>
+    </nav>
+    <div id="rvPane"></div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settings" class="view" hidden>
+  <div class="bar"><button class="back btn ghost" data-go="home">Back</button><h1>Settings</h1></div>
+  <div class="wrap form settings">
+    <div class="group">
+      <h2>Speed</h2>
+      <fieldset class="seg"><legend>Show speeds in</legend>
+        <label><input type="radio" name="un" value="kmh" id="unK"><span>km/h</span></label>
+        <label><input type="radio" name="un" value="mph" id="unM"><span>mph</span></label>
+        <label><input type="radio" name="un" value="ms" id="unS"><span>m/s</span></label>
+      </fieldset>
+    </div>
+
+    <div class="group">
+      <h2>Voice</h2>
+      <label class="tg"><input type="checkbox" id="sVoiceOn"><span><b>Read the score out loud</b><small>After every point</small></span></label>
+      <fieldset class="seg"><legend>What it says</legend>
+        <label><input type="radio" name="vm" value="full" id="vmF"><span>Score and who serves</span></label>
+        <label><input type="radio" name="vm" value="score" id="vmS"><span>Just the score</span></label>
+      </fieldset>
+      <label>Voice<select id="sVoice"></select></label>
+      <label>How fast it talks<input type="range" id="sRate" min="0.6" max="1.4" step="0.1"></label>
+      <button id="sTest" class="btn" type="button">Hear it</button>
+    </div>
+
+    <div class="group">
+      <h2>Counting points</h2>
+      <fieldset class="seg"><legend>Count points from the camera</legend>
+        <label><input type="radio" name="sap" value="off" id="sapO"><span>Off</span></label>
+        <label><input type="radio" name="sap" value="suggest" id="sapS"><span>Ask me</span></label>
+        <label><input type="radio" name="sap" value="auto" id="sapA"><span>Automatic</span></label>
+      </fieldset>
+      <fieldset class="seg"><legend>Automatic waits this long before adding the point</legend>
+        <label><input type="radio" name="ad" value="2" id="ad2"><span>2 s</span></label>
+        <label><input type="radio" name="ad" value="3" id="ad3"><span>3 s</span></label>
+        <label><input type="radio" name="ad" value="5" id="ad5"><span>5 s</span></label>
+      </fieldset>
+      <label class="tg"><input type="checkbox" id="sEnds"><span><b>Remind us to switch ends</b><small>After each game, and at 5 in the deciding game</small></span></label>
+    </div>
+
+    <div class="group">
+      <h2>Ball tracking</h2>
+      <fieldset class="seg"><legend>Ball colour</legend>
+        <label><input type="radio" name="bc" value="auto" id="bcA"><span>Either</span></label>
+        <label><input type="radio" name="bc" value="white" id="bcW"><span>White</span></label>
+        <label><input type="radio" name="bc" value="orange" id="bcO"><span>Orange</span></label>
+      </fieldset>
+      <fieldset class="seg"><legend>Sensitivity</legend>
+        <label><input type="radio" name="sens" value="low" id="seL"><span>Less</span></label>
+        <label><input type="radio" name="sens" value="normal" id="seN"><span>Normal</span></label>
+        <label><input type="radio" name="sens" value="high" id="seH"><span>More</span></label>
+      </fieldset>
+      <p class="muted small">If it keeps missing the ball, try More. If it follows things that aren't the ball, try Less.</p>
+      <label class="tg"><input type="checkbox" id="sTrail"><span><b>Draw the ball trail</b><small>On the camera and on replays</small></span></label>
+      <label class="tg"><input type="checkbox" id="sSpeedTag"><span><b>Show each shot's speed</b><small>A tag in the corner as each shot finishes</small></span></label>
+    </div>
+
+    <div class="group">
+      <h2>Video</h2>
+      <fieldset class="seg"><legend>Quality</legend>
+        <label><input type="radio" name="q" value="720" id="q720"><span>720p · about 25 MB a minute</span></label>
+        <label><input type="radio" name="q" value="1080" id="q1080"><span>1080p · about 60 MB a minute</span></label>
+      </fieldset>
+      <p class="muted small" id="sUsage"></p>
+      <button id="sWipe" class="btn danger" type="button">Delete all matches and videos</button>
+    </div>
+
+    <div class="group">
+      <h2>How it works</h2>
+      <button id="sGuide" class="btn" type="button">Show the quick guide again</button>
+      <p>Rallycam runs entirely on your phone. Videos and stats stay in the app until you save them to Photos. Deleting the app from your home screen deletes them, so save the ones you want to keep.</p>
+      <p>The ball tracker looks for a small white or orange thing that moves, follows it frame to frame, and uses the four table corners you mark to turn its path into real distances. A shot ends when the ball changes direction, and a bounce is where it dips and rises over the table. Speeds come from one camera, so treat them as close estimates. It can lose the ball against a white shirt, a bright window or behind a player.</p>
+      <p>Counting points from the camera: if the last shot of a rally bounced on the other side and didn't come back, the hitter wins it; if it didn't land, the other player wins. It gets some wrong, which is why you can confirm, swap or undo any point.</p>
+      <p class="muted small">Inspired by the AlchemistAI table tennis tracker. Rallycam is a separate app written from scratch.</p>
+    </div>
+  </div>
+</section>
+
+<div id="dialog" class="dialog" hidden><div class="dbox" role="dialog" aria-modal="true"><h2 id="dTitle"></h2><div id="dText"></div><div id="dBtns" class="row"></div></div></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
